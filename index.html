@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Execution Time Aggregator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            padding: 30px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        h2 {
+            margin-top: 0;
+            color: #2b3a42;
+        }
+        textarea {
+            width: 100%;
+            height: 250px;
+            padding: 12px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            box-sizing: border-box;
+            resize: vertical;
+            background-color: #fdfdfd;
+        }
+        button {
+            margin-top: 15px;
+            padding: 10px 20px;
+            background-color: #0d6efd;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #0b5ed7;
+        }
+        .results {
+            display: flex;
+            gap: 20px;
+            margin-top: 25px;
+        }
+        .card {
+            flex: 1;
+            padding: 20px;
+            background: #e9ecef;
+            border-left: 5px solid #0d6efd;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .card h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            text-transform: uppercase;
+            color: #6c757d;
+        }
+        .card .value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #212529;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>SQL Statistics Parser</h2>
+    <p>Paste your <code>SET STATISTICS TIME, IO ON</code> output below:</p>
+    
+    <textarea id="sqlInput" placeholder="Paste SQL Server messages here..."></textarea>
+    
+    <button onclick="parseStats()">Calculate Totals</button>
+
+    <div class="results" id="summaryCards" style="display: none;">
+        <div class="card">
+            <h3>Total CPU Time</h3>
+            <div id="totalCpu" class="value">0 ms</div>
+        </div>
+        <div class="card">
+            <h3>Total Elapsed Time</h3>
+            <div id="totalElapsed" class="value">0 ms</div>
+        </div>
+        <div class="card">
+            <h3>Total Logical Reads</h3>
+            <div id="totalReads" class="value">0</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function parseStats() {
+        const input = document.getElementById('sqlInput').value;
+        
+        // Regex patterns to match CPU time, elapsed time, and logical reads
+        const cpuRegex = /CPU time\s*=\s*(\d+)\s*ms/gi;
+        const elapsedRegex = /elapsed time\s*=\s*(\d+)\s*ms/gi;
+        const readsRegex = /logical reads\s+(\d+)/gi;
+
+        let totalCpu = 0;
+        let totalElapsed = 0;
+        let totalReads = 0;
+
+        let match;
+
+        // Extract and sum CPU times
+        while ((match = cpuRegex.exec(input)) !== null) {
+            totalCpu += parseInt(match[1], 10);
+        }
+
+        // Extract and sum Elapsed times
+        while ((match = elapsedRegex.exec(input)) !== null) {
+            totalElapsed += parseInt(match[1], 10);
+        }
+
+        // Extract and sum Logical Reads
+        while ((match = readsRegex.exec(input)) !== null) {
+            totalReads += parseInt(match[1], 10);
+        }
+
+        // Update UI
+        document.getElementById('totalCpu').innerText = totalCpu + " ms";
+        document.getElementById('totalElapsed').innerText = totalElapsed + " ms";
+        document.getElementById('totalReads').innerText = totalReads.toLocaleString();
+
+        // Show the results section
+        document.getElementById('summaryCards').style.display = 'flex';
+    }
+</script>
+
+</body>
+</html>
