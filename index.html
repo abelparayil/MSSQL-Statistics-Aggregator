@@ -1,146 +1,148 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SQL Execution Time Aggregator</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background-color: #f8f9fa;
-            color: #333;
-            padding: 30px;
-        }
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            background: #ffffff;
-            padding: 25px;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        }
-        h2 {
-            margin-top: 0;
-            color: #2b3a42;
-        }
-        textarea {
-            width: 100%;
-            height: 250px;
-            padding: 12px;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 14px;
-            border: 1px solid #ced4da;
-            border-radius: 4px;
-            box-sizing: border-box;
-            resize: vertical;
-            background-color: #fdfdfd;
-        }
-        button {
-            margin-top: 15px;
-            padding: 10px 20px;
-            background-color: #0d6efd;
-            color: #fff;
-            border: none;
-            border-radius: 4px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.2s;
-        }
-        button:hover {
-            background-color: #0b5ed7;
-        }
-        .results {
-            display: flex;
-            gap: 20px;
-            margin-top: 25px;
-        }
-        .card {
-            flex: 1;
-            padding: 20px;
-            background: #e9ecef;
-            border-left: 5px solid #0d6efd;
-            border-radius: 4px;
-            text-align: center;
-        }
-        .card h3 {
-            margin: 0 0 10px 0;
-            font-size: 14px;
-            text-transform: uppercase;
-            color: #6c757d;
-        }
-        .card .value {
-            font-size: 28px;
-            font-weight: bold;
-            color: #212529;
-        }
-    </style>
-</head>
-<body>
+<html lang="en"><head><meta charset="utf-8"><title>SQL Statistics Parser</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--paper:light-dark(#fbfbfa,#1d2022);--tray:light-dark(#ecedea,#16181a);--well:light-dark(#ffffff,#24282a);
+--ink:light-dark(#24292b,#e3e5e3);--soft:light-dark(#5b6365,#a0a8a8);--line:light-dark(#d5d8d4,#363b3d);--edge:light-dark(#8b9493,#69716f);
+--accent:light-dark(#3e5661,#a9bfc8);--on:light-dark(#ffffff,#192024);--tint:light-dark(#dfe5e5,#2c3639);
+--good:light-dark(#40634b,#9dbfa5);--goodbg:light-dark(#dde6dd,#26332a);--bad:light-dark(#8a4238,#dba298);--badbg:light-dark(#f0e0dc,#3a2825);
+--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between;padding:22px var(--g);border-bottom:1px solid var(--line)}
+:root{--g:clamp(16px,3vw,40px)}
+h1{margin:0;font-size:25px;line-height:1.2;font-weight:600;letter-spacing:-.012em}
+header p{margin:4px 0 0;color:var(--soft);max-width:68ch}
+h2{margin:0;font-size:18px;line-height:1.3;font-weight:600}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+main>section{padding:28px var(--g) 36px;display:flex;flex-direction:column;gap:20px}
+.out{background:var(--tray);border-left:1px solid var(--line)}
+.grow{flex:1;display:flex;flex-direction:column}
+label,.lab{display:block;font-size:15px;font-weight:500;margin-bottom:6px}
+.hint{margin:6px 0 0;font-size:14px;color:var(--soft)}
+code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
+input,textarea{width:100%;min-height:44px;padding:10px 12px;font:16px/1.5 var(--sans);color:var(--ink);background:var(--well);border:1px solid var(--edge);border-radius:5px}
+textarea,.m{font-family:var(--mono);font-size:16px}
+textarea{resize:vertical;min-height:180px;line-height:1.55}
+.grow textarea{flex:1}
+::placeholder{color:var(--soft);opacity:1}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[aria-invalid=true]{border-color:var(--bad)}
+button{min-height:44px;padding:0 16px;font:500 16px var(--sans);color:var(--ink);background:transparent;border:1px solid var(--edge);border-radius:5px;cursor:pointer}
+button:hover{background:var(--tint)}
+.go{background:var(--accent);border-color:var(--accent);color:var(--on);padding:0 22px}
+.go:hover{background:color-mix(in srgb,var(--accent) 86%,var(--ink))}
+.go:disabled{opacity:.6;cursor:default}
+.quiet{border-color:transparent;color:var(--accent);padding:0 10px}.out .quiet{margin-right:-10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.between{justify-content:space-between}
+.secret{display:flex}.secret input{border-radius:5px 0 0 5px}.secret button{flex:none;border-left:0;border-radius:0 5px 5px 0;background:var(--well);width:70px;padding:0}
+.err{margin:6px 0 0;color:var(--bad);font-size:15px}.err:empty{display:none}
+.status{padding:14px 16px;border-radius:5px;background:var(--tint)}
+.status b{display:block;font-weight:600}.status p{margin:2px 0 0;font-size:15px}
+.status code{display:block;margin-top:2px}
+.status.good{background:var(--goodbg)}.status.good b{color:var(--good)}
+.status.bad{background:var(--badbg)}.status.bad b{color:var(--bad)}
+.status dl{margin:10px 0 0;display:grid;gap:8px;font-size:14px}.status dt{color:var(--soft)}.status dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere}
+pre{flex:1;margin:0;min-height:200px;padding:16px;font:15px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--well);border:1px solid var(--line);border-radius:5px}
+pre .k{color:var(--accent);font-weight:500}pre .s{color:var(--good)}pre .n{color:var(--bad)}pre .l{color:var(--soft)}
+.empty{flex:1;display:grid;place-content:center;text-align:center;min-height:200px;padding:24px;color:var(--soft);border:1px dashed var(--edge);border-radius:5px}
+.stale{opacity:.45}
+[hidden]{display:none!important}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}.out{border-left:0;border-top:1px solid var(--line)}main>section{padding-block:22px 28px}.grow textarea{min-height:240px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .15s}.stale{transition:opacity .15s}}
 
-<div class="container">
-    <h2>SQL Statistics Parser</h2>
-    <p>Paste your <code>SET STATISTICS TIME, IO ON</code> output below:</p>
-    
-    <textarea id="sqlInput" placeholder="Paste SQL Server messages here..."></textarea>
-    
-    <button onclick="parseStats()">Calculate Totals</button>
-
-    <div class="results" id="summaryCards" style="display: none;">
-        <div class="card">
-            <h3>Total CPU Time</h3>
-            <div id="totalCpu" class="value">0 ms</div>
-        </div>
-        <div class="card">
-            <h3>Total Elapsed Time</h3>
-            <div id="totalElapsed" class="value">0 ms</div>
-        </div>
-        <div class="card">
-            <h3>Total Logical Reads</h3>
-            <div id="totalReads" class="value">0</div>
-        </div>
-    </div>
-</div>
-
+.tot{margin:0;display:grid}
+.tot div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.tot div:first-child{padding-top:0}
+dt{font-size:17px;color:var(--soft)}
+.tot dd{margin:0;font-size:clamp(32px,4vw,46px);line-height:1.1;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tot small{font-size:.5em;font-weight:400;letter-spacing:0;color:var(--soft);margin-left:6px}
+ol{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:14px}
+li .row{flex-wrap:nowrap;font-size:16px}li .row span:last-child{font-variant-numeric:tabular-nums;flex:none}
+.bar{height:8px;margin-top:5px;background:var(--line);border-radius:2px}.bar i{display:block;height:100%;min-width:2px;background:var(--accent);border-radius:2px}
+</style></head><body>
+<header><div><h1>SQL Statistics Parser</h1><p>Adds up CPU time, elapsed time and logical reads from SQL Server output.</p></div>
+<div class="row"><button id="sample">Load sample</button><button id="clear">Clear</button></div></header>
+<main><section>
+<div class="grow"><label for="sqlInput">Output from <code>SET STATISTICS TIME, IO ON</code></label>
+<textarea id="sqlInput" spellcheck="false" placeholder="Paste SQL Server messages here"></textarea><p class="err" id="err" role="alert"></p></div>
+<div class="row"><button class="go" id="run">Calculate totals</button></div>
+</section><section class="out" aria-live="polite">
+<div class="row between"><h2>Totals</h2><button class="quiet" id="copy" hidden>Copy totals</button></div>
+<div class="empty" id="empty">Paste your output and calculate to see the totals here.</div>
+<div id="res" hidden><dl class="tot">
+<div><dt>CPU time</dt><dd><span id="totalCpu"></span><small>ms</small></dd></div>
+<div><dt>Elapsed time</dt><dd><span id="totalElapsed"></span><small>ms</small></dd></div>
+<div><dt>Logical reads</dt><dd id="totalReads"></dd></div></dl>
+<div id="tables" style="margin-top:28px"><h2>Reads by table</h2><ol id="list"></ol></div></div>
+</section></main>
 <script>
-    function parseStats() {
-        const input = document.getElementById('sqlInput').value;
-        
-        // Regex patterns to match CPU time, elapsed time, and logical reads
-        const cpuRegex = /CPU time\s*=\s*(\d+)\s*ms/gi;
-        const elapsedRegex = /elapsed time\s*=\s*(\d+)\s*ms/gi;
-        const readsRegex = /logical reads\s+(\d+)/gi;
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+// Colours a formatted JSON string. Everything is escaped before it becomes markup.
+const tint = json => json.replace(/("(?:\\.|[^"\\])*")(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, (m, str, colon) =>
+  str ? `\u0001${colon ? 'k' : 's'}\u0002${str}\u0003${colon || ''}` : `\u0001${/^[tfn]/.test(m) ? 'l' : 'n'}\u0002${m}\u0003`)
+  .replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')
+  .replace(/\u0001(\w)\u0002/g, '<span class="$1">').replace(/\u0003/g, '</span>');
+document.querySelectorAll('.secret button').forEach(b => b.onclick = () => {
+  const i = b.previousElementSibling, show = i.type === 'password';
+  i.type = show ? 'text' : 'password';
+  b.textContent = show ? 'Hide' : 'Show';
+});
+async function copy(btn, text) {
+  const was = btn.dataset.t ||= btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+  catch { btn.textContent = 'Copy blocked'; }
+  setTimeout(() => btn.textContent = was, 1500);
+}
 
-        let totalCpu = 0;
-        let totalElapsed = 0;
-        let totalReads = 0;
+const SAMPLE = `SQL Server parse and compile time: 
+   CPU time = 16 ms, elapsed time = 21 ms.
 
-        let match;
+(1284 rows affected)
+Table 'TimeEntries'. Scan count 5, logical reads 18452, physical reads 12, read-ahead reads 940, lob logical reads 0.
+Table 'Tasks'. Scan count 1, logical reads 3306, physical reads 0, read-ahead reads 0, lob logical reads 0.
+Table 'Projects'. Scan count 0, logical reads 214, physical reads 0, read-ahead reads 0, lob logical reads 0.
 
-        // Extract and sum CPU times
-        while ((match = cpuRegex.exec(input)) !== null) {
-            totalCpu += parseInt(match[1], 10);
-        }
+ SQL Server Execution Times:
+   CPU time = 391 ms,  elapsed time = 512 ms.
 
-        // Extract and sum Elapsed times
-        while ((match = elapsedRegex.exec(input)) !== null) {
-            totalElapsed += parseInt(match[1], 10);
-        }
+(48 rows affected)
+Table 'TimeEntries'. Scan count 1, logical reads 6120, physical reads 0, read-ahead reads 0, lob logical reads 0.
+Table 'Users'. Scan count 1, logical reads 87, physical reads 0, read-ahead reads 0, lob logical reads 0.
 
-        // Extract and sum Logical Reads
-        while ((match = readsRegex.exec(input)) !== null) {
-            totalReads += parseInt(match[1], 10);
-        }
-
-        // Update UI
-        document.getElementById('totalCpu').innerText = totalCpu + " ms";
-        document.getElementById('totalElapsed').innerText = totalElapsed + " ms";
-        document.getElementById('totalReads').innerText = totalReads.toLocaleString();
-
-        // Show the results section
-        document.getElementById('summaryCards').style.display = 'flex';
-    }
+ SQL Server Execution Times:
+   CPU time = 94 ms,  elapsed time = 138 ms.`;
+const sum = (s, re) => [...s.matchAll(re)].reduce((n, m) => n + parseInt(m[1], 10), 0);
+let totals;
+function parseStats() {
+  const s = $('sqlInput').value;
+  $('err').textContent = '';
+  if (!/CPU time\s*=|elapsed time\s*=|logical reads\s+\d/i.test(s)) {
+    reset();
+    $('err').textContent = s.trim() ? 'No statistics found. Copy the text from the Messages tab, not the Results tab.' : 'Paste your statistics output first.';
+    return;
+  }
+  const cpu = sum(s, /CPU time\s*=\s*(\d+)\s*ms/gi), el = sum(s, /elapsed time\s*=\s*(\d+)\s*ms/gi), reads = sum(s, /logical reads\s+(\d+)/gi);
+  $('totalCpu').textContent = cpu.toLocaleString(); $('totalElapsed').textContent = el.toLocaleString(); $('totalReads').textContent = reads.toLocaleString();
+  totals = `CPU time: ${cpu} ms\nElapsed time: ${el} ms\nLogical reads: ${reads}`;
+  const by = new Map();
+  for (const m of s.matchAll(/Table '([^']+)'([^\n]*)/gi)) by.set(m[1], (by.get(m[1]) || 0) + sum(m[2], /logical reads\s+(\d+)/gi));
+  const rows = [...by].sort((a, b) => b[1] - a[1]), max = Math.max(1, ...rows.map(r => r[1]));
+  $('list').innerHTML = rows.map(([t, n]) => `<li><div class="row between"><code>${esc(t)}</code><span>${n.toLocaleString()}</span></div><div class="bar"><i style="width:${n / max * 100}%"></i></div></li>`).join('');
+  $('tables').hidden = !rows.length;
+  $('empty').hidden = true; $('res').hidden = $('copy').hidden = false; $('res').classList.remove('stale');
+}
+function reset() { $('res').hidden = $('copy').hidden = true; $('empty').hidden = false; $('err').textContent = ''; }
+$('run').onclick = parseStats;
+$('copy').onclick = e => copy(e.currentTarget, totals);
+$('sqlInput').oninput = () => $('res').classList.add('stale');
+$('clear').onclick = () => { $('sqlInput').value = ''; reset(); $('sqlInput').focus(); };
+$('sample').onclick = () => { $('sqlInput').value = SAMPLE; parseStats(); };
+}
 </script>
-
-</body>
-</html>
+</body></html>
